@@ -1,0 +1,14 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="true" type="JUnit" factoryName="JUnit">
+    <module name="jose-java" />
+    <option name="ALTERNATIVE_JRE_PATH_ENABLED" value="true" />
+    <option name="ALTERNATIVE_JRE_PATH" value="25" />
+    <option name="MAIN_CLASS_NAME" value="" />
+    <option name="METHOD_NAME" value="" />
+    <option name="TEST_OBJECT" value="class" />
+    <option name="VM_PARAMETERS" value="-ea --add-reads org.cryptomator.jose=org.junit.jupiter.api --add-opens org.cryptomator.jose/org.cryptomator.jose=org.junit.platform.commons --add-opens org.cryptomator.jose/org.cryptomator.jose.alg=org.junit.platform.commons --add-opens org.cryptomator.jose/org.cryptomator.jose.enc=org.junit.platform.commons --add-opens org.cryptomator.jose/org.cryptomator.jose.hpke=org.junit.platform.commons --add-opens org.cryptomator.jose/org.cryptomator.jose.interop=org.junit.platform.commons --add-opens org.cryptomator.jose/org.cryptomator.jose.jwe=org.junit.platform.commons --add-opens org.cryptomator.jose/org.cryptomator.jose.util=org.junit.platform.commons --add-exports org.junit.platform.commons/org.junit.platform.commons.util=ALL-UNNAMED --add-exports org.junit.platform.commons/org.junit.platform.commons.logging=ALL-UNNAMED" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
