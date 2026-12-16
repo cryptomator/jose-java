@@ -42,7 +42,7 @@ public final class Pbes2Alg extends AbstractKeyAlg implements SymmetricKeyAlg {
 	/// The default PBKDF2 iteration count used for encryption: OWASP's recommendation for PBKDF2-HMAC-SHA512, well above [#MIN_P2C].
 	public static final int DEFAULT_P2C = 210_000;
 
-	/// The minimum PBKDF2 iteration count accepted for encryption, as recommended by [RFC 7518, Section 4.8.1.2](https://www.rfc-editor.org/rfc/rfc7518#section-4.8.1.2).
+	/// The minimum PBKDF2 iteration count accepted for encryption and decryption, as recommended by [RFC 7518, Section 4.8.1.2](https://www.rfc-editor.org/rfc/rfc7518#section-4.8.1.2).
 	public static final int MIN_P2C = 1000;
 
 	/// The maximum number of PBKDF2 iterations per operation: the cap for a single recipient's `p2c` on both sides (so
@@ -155,6 +155,9 @@ public final class Pbes2Alg extends AbstractKeyAlg implements SymmetricKeyAlg {
 		var p2c = p2cHeader.getAsNumber().doubleValue();
 		if (p2c != Math.rint(p2c) || p2c < 1 || p2c > MAX_P2C) {
 			throw new DecryptKeyException("p2c must be an integer between 1 and " + MAX_P2C);
+		}
+		if (p2c < MIN_P2C) {
+			throw new DecryptKeyException("p2c must be at least " + MIN_P2C); // the same lower bound that encryption enforces
 		}
 		return (int) p2c;
 	}

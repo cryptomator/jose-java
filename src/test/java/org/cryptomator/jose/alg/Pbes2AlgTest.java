@@ -11,6 +11,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
 class Pbes2AlgTest {
@@ -133,6 +138,45 @@ class Pbes2AlgTest {
 		@DisplayName("p2c above MAX_P2C is rejected on construction")
 		void testP2cTooLarge() {
 			Assertions.assertThrows(IllegalArgumentException.class, () -> Alg.pbes2("secret".toCharArray(), Pbes2Alg.MAX_P2C + 1));
+		}
+
+		// wraps a CEK like an independent producer would, with an arbitrary iteration count (the Pbes2Alg constructor refuses counts below MIN_P2C)
+		private JsonObject wrapWith(int p2c, byte[] cek, byte[][] encryptedKeyOut) throws Exception {
+			var password = "secret".toCharArray();
+			var p2s = new byte[16];
+			var salt = new ByteArrayOutputStream();
+			salt.writeBytes("PBES2-HS256+A128KW".getBytes(StandardCharsets.UTF_8));
+			salt.write(0);
+			salt.writeBytes(p2s);
+			var kek = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(new PBEKeySpec(password, salt.toByteArray(), p2c, 128)).getEncoded();
+			encryptedKeyOut[0] = AesKw.wrap(new SecretKeySpec(kek, "AES"), cek);
+			var header = new JsonObject();
+			header.addProperty("alg", "PBES2-HS256+A128KW");
+			header.addProperty("p2s", Base64.getUrlEncoder().withoutPadding().encodeToString(p2s));
+			header.addProperty("p2c", p2c);
+			return header;
+		}
+
+		@Test
+		@DisplayName("a key wrapped with exactly MIN_P2C iterations is unwrapped")
+		void testP2cAtMin() throws Exception {
+			var cek = new byte[16];
+			var encryptedKey = new byte[1][];
+			var header = wrapWith(Pbes2Alg.MIN_P2C, cek, encryptedKey);
+			var pbes2 = new Pbes2Alg(Pbes2Alg.Type.PBES2_HS256_A128KW, "secret".toCharArray(), Pbes2Alg.MIN_P2C);
+			Assertions.assertArrayEquals(cek, pbes2.decryptKey(header, encryptedKey[0]));
+		}
+
+		@Test
+		@DisplayName("a key wrapped with fewer than MIN_P2C iterations is rejected on decryption")
+		void testP2cBelowMin() throws Exception {
+			for (var p2c : new int[] {1, Pbes2Alg.MIN_P2C - 1}) {
+				var encryptedKey = new byte[1][];
+				var header = wrapWith(p2c, new byte[16], encryptedKey);
+				var pbes2 = new Pbes2Alg(Pbes2Alg.Type.PBES2_HS256_A128KW, "secret".toCharArray(), Pbes2Alg.MIN_P2C);
+				var thrown = Assertions.assertThrows(DecryptKeyException.class, () -> pbes2.decryptKey(header, encryptedKey[0]), "p2c " + p2c);
+				Assertions.assertTrue(thrown.getMessage().startsWith("p2c must be"), thrown.getMessage());
+			}
 		}
 
 		@Test
